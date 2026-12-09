@@ -214,4 +214,20 @@ class Tutor:
         parsed = parse_answer(raw)
         if parsed is not None:
             parsed = remove_leaks(parsed, row)
-        return parsed, raw
+        return ensure_complete(parsed, row), raw
+
+
+def ensure_complete(ans: TutorAnswer | None, row: dict) -> TutorAnswer:
+    """Страховка формата: пустые поля и недостающие шаги (например, вырезанные фильтром
+    утечек) заполняем безопасным шаблоном на языке записи, лишние шаги обрезаем до 4."""
+    fallback = parse_answer(RuleBackend().generate(row, []))
+    if ans is None:
+        return fallback
+    hints = ans.hint_steps[:4]
+    for h in fallback.hint_steps:
+        if len(hints) >= 2:
+            break
+        if h not in hints:
+            hints.append(h)
+    return TutorAnswer(ans.diagnosis or fallback.diagnosis, hints,
+                       ans.check_question or fallback.check_question)
