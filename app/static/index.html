@@ -18,156 +18,275 @@
     }
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
-  h1 { font-size: 28px; margin: 0 0 4px; }
-  .sub { color: var(--muted); margin: 0 0 24px; }
-  .card {
-    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-    padding: 20px; margin-bottom: 16px;
-  }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 16px 64px; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { font-size: 28px; margin: 0; }
+  .sub { color: var(--muted); margin: 2px 0 0; font-size: 15px; }
+  .tabs { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+  .tabs button { background: transparent; color: var(--muted); padding: 8px 14px; }
+  .tabs button.on { background: var(--accent); color: #fff; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   label { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 6px; }
-  select, textarea, input {
-    width: 100%; font: inherit; color: var(--text); background: var(--bg);
-    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
-  }
+  select, textarea, input { width: 100%; font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
   textarea { min-height: 96px; resize: vertical; }
   select:focus, textarea:focus, input:focus { outline: 2px solid var(--accent); border-color: transparent; }
   .actions { display: flex; gap: 10px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
-  button {
-    font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 11px 20px;
-    background: var(--accent); color: #fff; cursor: pointer;
-  }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 11px 20px;
+    background: var(--accent); color: #fff; cursor: pointer; }
   button.ghost { background: var(--accent-soft); color: var(--accent); }
   button:disabled { opacity: .6; cursor: wait; }
   .status { color: var(--muted); font-size: 14px; }
-  .answer h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+  .err { color: #d14343; }
+  .hidden { display: none !important; }
+  .tag { display: inline-block; font-size: 13px; color: var(--accent); background: var(--accent-soft);
+    border-radius: 999px; padding: 2px 10px; margin-bottom: 10px; }
+  .task { font-size: 19px; line-height: 1.55; white-space: pre-wrap; }
+  .answer h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+  .verdict { font-size: 20px; font-weight: 700; margin-bottom: 10px; }
+  .verdict.ok { color: var(--ok); } .verdict.no { color: var(--warn); }
   .diag { padding: 14px 16px; border-radius: 10px; margin-bottom: 18px; background: var(--warn-soft); }
   .diag.ok { background: var(--ok-soft); }
-  ol { margin: 0 0 18px; padding-left: 22px; }
-  ol li { margin-bottom: 8px; }
+  ol { margin: 0 0 14px; padding-left: 22px; }
+  ol li { margin-bottom: 8px; animation: fade .3s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   .check { padding: 14px 16px; border-radius: 10px; background: var(--accent-soft); }
   .meta { color: var(--muted); font-size: 13px; margin-top: 12px; }
-  .err { color: #d14343; }
-  .hidden { display: none; }
   @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>ИИ-репетитор</h1>
-  <p class="sub">Показывает, где ошибся ученик, и ведёт к решению, не называя ответ. Qwen3.5-0.8B, работает офлайн на CPU.</p>
+  <header>
+    <div>
+      <h1 id="title">ИИ-репетитор</h1>
+      <p class="sub" id="subtitle">Не говорит ответ — помогает найти ошибку и дойти до него самому.</p>
+    </div>
+    <div class="tabs">
+      <button type="button" id="tabStudent" class="on">Ученик</button>
+      <button type="button" id="tabTeacher">Своя задача</button>
+    </div>
+  </header>
 
-  <form id="form" class="card">
-    <div class="row">
-      <div>
-        <label for="subject">Предмет</label>
-        <select id="subject">
-          <option value="math">Математика</option>
-          <option value="physics">Физика</option>
-          <option value="chemistry">Химия</option>
-          <option value="informatics">Информатика</option>
-        </select>
-      </div>
-      <div>
-        <label for="language">Язык ответа</label>
-        <select id="language">
-          <option value="ru">Русский</option>
-          <option value="kk">Қазақша</option>
-        </select>
+  <!-- ===================== РЕЖИМ УЧЕНИКА ===================== -->
+  <section id="student">
+    <div class="card">
+      <div class="row">
+        <div>
+          <label for="sLang" id="lLang">Язык</label>
+          <select id="sLang"><option value="ru">Русский</option><option value="kk">Қазақша</option></select>
+        </div>
+        <div>
+          <label for="sSubject" id="lSubject">Предмет</label>
+          <select id="sSubject"></select>
+        </div>
       </div>
     </div>
 
-    <label for="task">Задача</label>
-    <textarea id="task" required placeholder="Например: Найдите f′(2), если f(x) = (5x − 1)^2."></textarea>
-
-    <div class="row">
-      <div>
-        <label for="correct">Верный ответ (ученику не показывается)</label>
-        <input id="correct" required placeholder="90">
-      </div>
-      <div>
-        <label for="student">Ответ ученика</label>
-        <input id="student" required placeholder="18">
+    <div class="card">
+      <span class="tag" id="sTag"></span>
+      <div class="task" id="sTask"></div>
+      <label for="sAnswer" id="lAnswer">Твой ответ</label>
+      <input id="sAnswer" autocomplete="off">
+      <div class="actions">
+        <button type="button" id="sCheck">Проверить</button>
+        <button type="button" class="ghost" id="sNext">Другая задача</button>
+        <span class="status" id="sStatus"></span>
       </div>
     </div>
 
-    <div class="actions">
-      <button type="submit" id="go">Спросить репетитора</button>
-      <button type="button" class="ghost" id="example">Подставить пример</button>
-      <span class="status" id="status"></span>
-    </div>
-  </form>
+    <section id="sResult" class="card answer hidden">
+      <div class="verdict" id="sVerdict"></div>
+      <div class="diag" id="sDiag"></div>
+      <div id="sHintsBlock">
+        <h2 id="hHints">Подсказки</h2>
+        <ol id="sSteps"></ol>
+        <div class="actions" style="margin-top:0">
+          <button type="button" class="ghost" id="sMore">Ещё подсказка</button>
+          <button type="button" class="ghost" id="sRetry">Попробовать ещё раз</button>
+        </div>
+      </div>
+      <div id="sCheckBlock" style="margin-top:16px">
+        <h2 id="hCheck">Проверь себя</h2>
+        <div class="check" id="sCheckQ"></div>
+      </div>
+      <div class="meta" id="sMeta"></div>
+    </section>
+  </section>
 
-  <section id="result" class="card answer hidden">
-    <h2>Диагноз</h2>
-    <div class="diag" id="diag"></div>
-    <h2>Шаги к решению</h2>
-    <ol id="steps"></ol>
-    <h2>Проверь себя</h2>
-    <div class="check" id="check"></div>
-    <div class="meta" id="meta"></div>
+  <!-- ===================== СВОЯ ЗАДАЧА (проверка на любой задаче) ===================== -->
+  <section id="teacher" class="hidden">
+    <form id="form" class="card">
+      <div class="row">
+        <div>
+          <label for="subject">Предмет</label>
+          <select id="subject">
+            <option value="math">Математика</option><option value="physics">Физика</option>
+            <option value="chemistry">Химия</option><option value="informatics">Информатика</option>
+          </select>
+        </div>
+        <div>
+          <label for="language">Язык ответа</label>
+          <select id="language"><option value="ru">Русский</option><option value="kk">Қазақша</option></select>
+        </div>
+      </div>
+      <label for="task">Задача</label>
+      <textarea id="task" required placeholder="Например: Найдите f′(2), если f(x) = (5x − 1)^2."></textarea>
+      <div class="row">
+        <div><label for="correct">Верный ответ (из ответов к задаче)</label><input id="correct" required placeholder="90"></div>
+        <div><label for="student">Ответ ученика</label><input id="student" required placeholder="18"></div>
+      </div>
+      <div class="actions">
+        <button type="submit" id="go">Спросить репетитора</button>
+        <button type="button" class="ghost" id="example">Подставить пример</button>
+        <span class="status" id="status"></span>
+      </div>
+    </form>
+    <section id="result" class="card answer hidden">
+      <h2>Диагноз</h2><div class="diag" id="diag"></div>
+      <h2>Шаги к решению</h2><ol id="steps"></ol>
+      <h2>Проверочный вопрос</h2><div class="check" id="check"></div>
+      <div class="meta" id="meta"></div>
+    </section>
   </section>
 </main>
 
 <script>
+// Банк задач для режима ученика: открытые задачи из data/check.csv.
+// В реальном продукте верные ответы хранятся на сервере (банк задач учителя/платформы), ученик их не видит.
+const BANK = [{"s": "math", "l": "ru", "t": "В турнире участвуют 30 команд. Сколькими способами можно выбрать 2 команды для показательного матча, если порядок выбора не важен?", "a": "435"}, {"s": "math", "l": "ru", "t": "Найдите предел: lim (x→0) tg(3x) / (5x).", "a": "3/5"}, {"s": "math", "l": "ru", "t": "Вычислите ∫₀^3 5x^5 dx. Ответ запишите обыкновенной дробью или целым числом.", "a": "1215/2"}, {"s": "math", "l": "ru", "t": "Вычислите ∫₀^4 x·e^(2x) dx. Ответ округлите до сотых.", "a": "5216,93"}, {"s": "math", "l": "ru", "t": "Решите неравенство: log₀,₅(x − 1) > −4. Ответ запишите интервалом.", "a": "(1; 17)"}, {"s": "math", "l": "kk", "t": "Теңсіздікті шешіңіз: log₀,₅(x − 2) > −1. Жауабын аралық түрінде жазыңыз.", "a": "(2; 4)"}, {"s": "math", "l": "kk", "t": "Есептеңіз: ∫₀^3 9x^2 dx. Жауабын жай бөлшек немесе бүтін сан түрінде жазыңыз.", "a": "81"}, {"s": "math", "l": "kk", "t": "sin(12x) = 0 теңдеуінің [0; π] кесіндісінде неше түбірі бар?", "a": "13"}, {"s": "math", "l": "kk", "t": "Геометриялық прогрессияның бірінші мүшесі 6, еселігі 4. Алғашқы 7 мүшенің қосындысын табыңыз.", "a": "32766"}, {"s": "math", "l": "kk", "t": "Теңдеуді шешіңіз: log₂(x + 2) + log₂(x) = 3. Түбірлері бірнешеу болса, оларды нүктелі үтір арқылы жазыңыз.", "a": "2"}, {"s": "physics", "l": "ru", "t": "Предмет находится на расстоянии 54 см от собирающей линзы с фокусным расстоянием 30 см. На каком расстоянии от линзы получится изображение? Ответ в см, округлите до десятых.", "a": "67,5"}, {"s": "physics", "l": "ru", "t": "Период полураспада изотопа 12 суток. Сколько ядер из 1000 останется нераспавшимися через 60 суток? Ответ округлите до целых.", "a": "31"}, {"s": "physics", "l": "ru", "t": "Конденсатор ёмкостью 10 мкФ, заряженный до 5 В, разряжается через резистор 2 кОм. Каким будет напряжение на конденсаторе через 0,05 с? Ответ округлите до сотых, в вольтах.", "a": "0,41"}, {"s": "physics", "l": "ru", "t": "В сосуде объёмом 10 л находится 1 моль идеального газа при температуре 50 °C. Найдите давление газа (R = 8,31 Дж/(моль·К)). Ответ в кПа, округлите до десятых.", "a": "268,4"}, {"s": "physics", "l": "ru", "t": "С какой минимальной высоты должен скатываться без трения шарик, чтобы пройти мёртвую петлю радиусом 2,6 м, не отрываясь? Ответ в метрах, округлите до сотых.", "a": "6,5"}, {"s": "physics", "l": "kk", "t": "Радиусы 5,1 м өлі тұзақтан шарик үйкеліссіз әрі ажырамай өтуі үшін, оны ең аз қандай биіктіктен жіберу керек? Жауабын метрмен, жүздікке дейін дөңгелектеңіз.", "a": "12,75"}, {"s": "physics", "l": "kk", "t": "Дене жер бетінен 12 м/с жылдамдықпен көкжиекке 30° бұрыш жасай лақтырылды. Ұшу қашықтығын табыңыз (g = 10 м/с², ауа кедергісі ескерілмейді). Жауабын метрмен, ондыққа дейін дөңгелектеңіз.", "a": "12,5"}, {"s": "physics", "l": "kk", "t": "Көлемі 40 л ыдыста 20 °C температурада 1 моль идеал газ бар. Газдың қысымын табыңыз (R = 8,31 Дж/(моль·К)). Жауабын кПа-мен, ондыққа дейін дөңгелектеңіз.", "a": "60,9"}, {"s": "physics", "l": "kk", "t": "Идеал жылу машинасының қыздырғыш температурасы 300 °C, тоңазытқышынікі — 70 °C. Машинаның ПӘК-ін табыңыз. Жауабын пайызбен, ондыққа дейін дөңгелектеңіз.", "a": "40,1"}, {"s": "physics", "l": "kk", "t": "Зат фокус аралығы 15 см жинағыш линзадан 58 см қашықтықта тұр. Кескін линзадан қандай қашықтықта пайда болады? Жауабын см-мен, ондыққа дейін дөңгелектеңіз.", "a": "20,2"}, {"s": "chemistry", "l": "ru", "t": "Сколько миллилитров воды нужно добавить к 10 мл раствора с концентрацией 12 моль/л, чтобы получить раствор 1 моль/л? Ответ округлите до десятых.", "a": "110"}, {"s": "chemistry", "l": "ru", "t": "Какой объём займут 0,5 моль газа при температуре 25 °C и давлении 250 кПа? Ответ в литрах, округлите до десятых (R = 8,31 Дж/(моль·К)).", "a": "5"}, {"s": "chemistry", "l": "ru", "t": "Через раствор соли алюминия пропускали ток 2,5 А в течение 20 мин. Какая масса металла выделилась на катоде (F = 96500 Кл/моль)? Ответ в граммах, округлите до сотых.", "a": "0,28"}, {"s": "chemistry", "l": "ru", "t": "Вычислите массовую долю элемента Fe в соединении Fe₂O₃ (M = 160 г/моль). Ответ в %, округлите до десятых.", "a": "70"}, {"s": "chemistry", "l": "ru", "t": "Реакция первого порядка идёт с константой скорости 0,02 мин⁻¹. Начальная концентрация 1 моль/л. Найдите концентрацию через 10 мин. Ответ округлите до тысячных.", "a": "0,819"}, {"s": "chemistry", "l": "kk", "t": "Ерітіндідегі HCl концентрациясы 0,05 моль/л. Ерітіндіні сумен 10 есе сұйылтты. pH мәнін табыңыз (диссоциация толық). Жауабын жүздікке дейін дөңгелектеңіз.", "a": "2,3"}, {"s": "chemistry", "l": "kk", "t": "Концентрациясы 1 моль/л құмырсқа қышқылы HCOOH ерітіндісінің pH мәнін табыңыз (Kₐ = 1,8·10⁻⁴). Диссоциациялану дәрежесі аз. Жауабын жүздікке дейін дөңгелектеңіз.", "a": "1,87"}, {"s": "chemistry", "l": "kk", "t": "2H₂ + O₂ → 2H₂O реакциясы үшін 20 г H₂ және 20 г O₂ алынды. Судың (H₂O) қандай массасы түзіледі? Жауабын граммен, ондыққа дейін дөңгелектеңіз.", "a": "22,5"}, {"s": "chemistry", "l": "kk", "t": "H₂ + I₂ ⇌ 2HI тепе-теңдігі үшін тепе-теңдік концентрациялары (моль/л): [H₂] = 1,5, [I₂] = 0,4, [HI] = 2. Kc мәнін табыңыз. Жауабын жүздікке дейін дөңгелектеңіз.", "a": "6,67"}, {"s": "chemistry", "l": "kk", "t": "Концентрациясы 4 моль/л 20 мл ерітіндіден 0,1 моль/л ерітінді алу үшін неше миллилитр су қосу керек? Жауабын ондыққа дейін дөңгелектеңіз.", "a": "780"}, {"s": "informatics", "l": "ru", "t": "Переведите шестнадцатеричное число FFDB₁₆ в десятичную систему счисления.", "a": "65499"}, {"s": "informatics", "l": "ru", "t": "Дана функция: def F(n): return 1 if n < 3 else F(n-1) + F(n-3). Сколько всего раз будет вызвана функция F (включая первый вызов) при вычислении F(20)?", "a": "2555"}, {"s": "informatics", "l": "ru", "t": "Алфавит содержит 50 символов, каждый символ кодируется одинаковым минимально возможным числом бит. Каков информационный объём сообщения из 1024 символов в байтах (округлите вверх до целого)?", "a": "768"}, {"s": "informatics", "l": "ru", "t": "Сколько обменов соседних элементов сделает сортировка пузырьком, упорядочивая по возрастанию массив [19, 10, 13, 6, 12, 9]?", "a": "11"}, {"s": "informatics", "l": "ru", "t": "Неориентированный граф задан списком рёбер с весами: A–C: 6, B–C: 9, B–D: 5, B–E: 10, C–D: 5. Найдите длину кратчайшего пути из A в E.", "a": "25"}, {"s": "informatics", "l": "kk", "t": "−25 санын 8 биттік қосымша кодта жазыңыз.", "a": "11100111"}, {"s": "informatics", "l": "kk", "t": "Функция берілген: def F(n): return n if n < 2 else F(n-1) + F(n-2). F(16) есептелгенде F функциясы барлығы неше рет шақырылады (бірінші шақыруды қоса)?", "a": "3193"}, {"s": "informatics", "l": "kk", "t": "Әліпбиде 30 символ бар, әр символ бірдей, мүмкін болатын ең аз бит санымен кодталады. 64 символдан тұратын хабарламаның ақпараттық көлемі неше байт (бүтінге дейін жоғары дөңгелектеңіз)?", "a": "40"}, {"s": "informatics", "l": "kk", "t": "1000000000 элементтен тұратын сұрыпталған массивте екілік іздеуге элементті ізделетін мәнмен ең көбі неше рет салыстыру қажет болуы мүмкін?", "a": "30"}, {"s": "informatics", "l": "kk", "t": "Желі 172.16.0.0 түрінде 255.255.255.128 маскасымен берілген. Түйіндер үшін неше адрес қолжетімді?", "a": "126"}];
+
+const UI = {
+  ru: { title: "ИИ-репетитор", subtitle: "Не говорит ответ — помогает найти ошибку и дойти до него самому.",
+        lang: "Язык", subject: "Предмет", answer: "Твой ответ", check: "Проверить", next: "Другая задача",
+        hints: "Подсказки", more: "Ещё подсказка", retry: "Попробовать ещё раз", checkQ: "Проверь себя",
+        thinking: "Репетитор думает…", ok: "Верно! 🎉", no: "Пока не так — давай разберёмся",
+        empty: "Сначала введи ответ", time: "Ответ за", s: "с", tabS: "Ученик", tabT: "Своя задача",
+        subjects: { math: "Математика", physics: "Физика", chemistry: "Химия", informatics: "Информатика" } },
+  kk: { title: "ЖИ-репетитор", subtitle: "Жауапты айтпайды — қатені тауып, шешімге өзің жетуге көмектеседі.",
+        lang: "Тіл", subject: "Пән", answer: "Сенің жауабың", check: "Тексеру", next: "Басқа есеп",
+        hints: "Кеңестер", more: "Тағы бір кеңес", retry: "Қайта байқап көр", checkQ: "Өзіңді тексер",
+        thinking: "Репетитор ойланып жатыр…", ok: "Дұрыс! 🎉", no: "Әзірге дұрыс емес — бірге қарайық",
+        empty: "Алдымен жауабыңды жаз", time: "Жауап уақыты", s: "с", tabS: "Оқушы", tabT: "Өз есебің",
+        subjects: { math: "Математика", physics: "Физика", chemistry: "Химия", informatics: "Информатика" } },
+};
+const $ = id => document.getElementById(id);
+let current = null, steps = [], shown = 0;
+
+async function askTutor(body) {
+  const t0 = performance.now();
+  const resp = await fetch("tutor", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) });
+  if (!resp.ok) throw new Error("Ошибка сервера: " + resp.status);
+  const data = await resp.json();
+  data.secs = ((performance.now() - t0) / 1000).toFixed(1);
+  return data;
+}
+const looksCorrect = d => /^(верно|дұрыс|ответ верный|жауабың дұрыс)/i.test(d || "");
+
+// ---------- вкладки ----------
+function showTab(student) {
+  $("student").classList.toggle("hidden", !student); $("teacher").classList.toggle("hidden", student);
+  $("tabStudent").classList.toggle("on", student); $("tabTeacher").classList.toggle("on", !student);
+}
+$("tabStudent").onclick = () => showTab(true);
+$("tabTeacher").onclick = () => showTab(false);
+
+// ---------- режим ученика ----------
+function applyLang() {
+  const t = UI[$("sLang").value];
+  $("title").textContent = t.title; $("subtitle").textContent = t.subtitle;
+  $("tabStudent").textContent = t.tabS; $("tabTeacher").textContent = t.tabT;
+  $("lLang").textContent = t.lang; $("lSubject").textContent = t.subject; $("lAnswer").textContent = t.answer;
+  $("sCheck").textContent = t.check; $("sNext").textContent = t.next; $("hHints").textContent = t.hints;
+  $("sMore").textContent = t.more; $("sRetry").textContent = t.retry; $("hCheck").textContent = t.checkQ;
+  const cur = $("sSubject").value || "math";
+  $("sSubject").innerHTML = Object.entries(t.subjects).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+  $("sSubject").value = cur;
+}
+function nextTask() {
+  const pool = BANK.filter(b => b.l === $("sLang").value && b.s === $("sSubject").value);
+  let pick;
+  do { pick = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && pick === current);
+  current = pick;
+  $("sTag").textContent = UI[current.l].subjects[current.s];
+  $("sTask").textContent = current.t;
+  $("sAnswer").value = ""; $("sResult").classList.add("hidden"); $("sStatus").textContent = "";
+  $("sAnswer").focus();
+}
+function showMoreHint() {
+  if (shown < steps.length) {
+    const li = document.createElement("li"); li.textContent = steps[shown++]; $("sSteps").appendChild(li);
+  }
+  $("sMore").classList.toggle("hidden", shown >= steps.length);
+  if (shown >= steps.length) $("sCheckBlock").classList.remove("hidden");
+}
+async function studentCheck() {
+  const t = UI[current.l], ans = $("sAnswer").value.trim();
+  if (!ans) { $("sStatus").textContent = t.empty; return; }
+  $("sCheck").disabled = true; $("sStatus").classList.remove("err"); $("sStatus").textContent = t.thinking;
+  try {
+    const d = await askTutor({ subject: current.s, language: current.l, task: current.t,
+                               correct_answer: current.a, student_answer: ans });
+    const ok = looksCorrect(d.diagnosis);
+    $("sVerdict").textContent = ok ? t.ok : t.no;
+    $("sVerdict").className = "verdict " + (ok ? "ok" : "no");
+    $("sDiag").textContent = d.diagnosis; $("sDiag").className = "diag" + (ok ? " ok" : "");
+    steps = d.hint_steps || []; shown = 0; $("sSteps").replaceChildren();
+    $("sCheckQ").textContent = d.check_question || "—";
+    $("sRetry").classList.toggle("hidden", ok);
+    if (ok) {                       // верно: показываем пояснение целиком
+      $("hHints").textContent = current.l === "kk" ? "Неге дұрыс" : "Почему это верно";
+      while (shown < steps.length) showMoreHint();
+    } else {                        // неверно: подсказки по одной
+      $("hHints").textContent = t.hints;
+      $("sCheckBlock").classList.add("hidden"); showMoreHint();
+    }
+    $("sMeta").textContent = `${t.time} ${d.secs} ${t.s}`;
+    $("sStatus").textContent = ""; $("sResult").classList.remove("hidden");
+    $("sResult").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (e) {
+    $("sStatus").textContent = e.message; $("sStatus").classList.add("err");
+  } finally { $("sCheck").disabled = false; }
+}
+$("sLang").onchange = () => { applyLang(); nextTask(); };
+$("sSubject").onchange = nextTask;
+$("sNext").onclick = nextTask;
+$("sCheck").onclick = studentCheck;
+$("sAnswer").addEventListener("keydown", e => { if (e.key === "Enter") studentCheck(); });
+$("sMore").onclick = showMoreHint;
+$("sRetry").onclick = () => { $("sResult").classList.add("hidden"); $("sAnswer").select(); };
+applyLang(); nextTask();
+
+// ---------- своя задача ----------
 const EXAMPLES = [
   {subject: "math", language: "ru", task: "Найдите f′(2), если f(x) = (5x − 1)^2.", correct: "90", student: "18"},
-  {subject: "physics", language: "ru", task: "Груз массой 1,5 кг подвешен на пружине жёсткостью 160 Н/м. Найдите период колебаний. Ответ округлите до сотых, в секундах.", correct: "0,61", student: "64,89"},
+  {subject: "physics", language: "kk", task: "Шығу жұмысы 1,8 эВ металға толқын ұзындығы 500 нм жарық түседі. Фотоэлектрондардың ең үлкен кинетикалық энергиясын табыңыз (hc = 1240 эВ·нм). Жауабын эВ-пен, жүздікке дейін дөңгелектеңіз.", correct: "0,68", student: "4,28"},
   {subject: "chemistry", language: "ru", task: "Вычислите массовую долю элемента Fe в соединении Fe₂O₃ (M = 160 г/моль). Ответ в %, округлите до десятых.", correct: "70", student: "35"},
   {subject: "informatics", language: "ru", task: "Запишите число −5 в 8-битном дополнительном коде.", correct: "11111011", student: "11111010"},
-  {subject: "physics", language: "kk", task: "Шығу жұмысы 1,8 эВ металға толқын ұзындығы 500 нм жарық түседі. Фотоэлектрондардың ең үлкен кинетикалық энергиясын табыңыз (hc = 1240 эВ·нм). Жауабын эВ-пен, жүздікке дейін дөңгелектеңіз.", correct: "0,68", student: "4,28"},
-  {subject: "math", language: "kk", task: "Есептеңіз: ∫₀^3 9x^2 dx. Жауабын жай бөлшек немесе бүтін сан түрінде жазыңыз.", correct: "81", student: "243/2"},
-  {subject: "chemistry", language: "kk", task: "Концентрациясы 0,5 моль/л азотты қышқылы HNO₂ ерітіндісінің pH мәнін табыңыз (Kₐ = 4,5·10⁻⁴). Диссоциациялану дәрежесі аз. Жауабын жүздікке дейін дөңгелектеңіз.", correct: "1,82", student: "0,3"},
 ];
-let exampleIndex = 0;
-const $ = id => document.getElementById(id);
-
-$("example").addEventListener("click", () => {
-  const e = EXAMPLES[exampleIndex++ % EXAMPLES.length];
+let ex = 0;
+$("example").onclick = () => {
+  const e = EXAMPLES[ex++ % EXAMPLES.length];
   $("subject").value = e.subject; $("language").value = e.language;
   $("task").value = e.task; $("correct").value = e.correct; $("student").value = e.student;
-});
-
-$("form").addEventListener("submit", async (ev) => {
+};
+$("form").addEventListener("submit", async ev => {
   ev.preventDefault();
-  const body = {
-    subject: $("subject").value, language: $("language").value,
-    task: $("task").value.trim(), correct_answer: $("correct").value.trim(),
-    student_answer: $("student").value.trim(),
-  };
-  $("go").disabled = true;
-  $("status").textContent = "Репетитор думает…";
-  $("status").classList.remove("err");
-  const t0 = performance.now();
+  $("go").disabled = true; $("status").classList.remove("err"); $("status").textContent = "Репетитор думает…";
   try {
-    const resp = await fetch("tutor", {
-      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body),
-    });
-    if (!resp.ok) throw new Error("Ошибка сервера: " + resp.status);
-    const data = await resp.json();
-    const secs = ((performance.now() - t0) / 1000).toFixed(1);
-    const isOk = /^(верно|дұрыс|ответ верный|жауабың дұрыс)/i.test(data.diagnosis || "");
-    $("diag").textContent = data.diagnosis || "—";
-    $("diag").className = "diag" + (isOk ? " ok" : "");
-    $("steps").replaceChildren(...(data.hint_steps || []).map(s => {
-      const li = document.createElement("li"); li.textContent = s; return li;
-    }));
-    $("check").textContent = data.check_question || "—";
-    $("meta").textContent = "Ответ за " + secs + " с";
-    $("result").classList.remove("hidden");
-    $("status").textContent = "";
-    $("result").scrollIntoView({behavior: "smooth", block: "start"});
-  } catch (e) {
-    $("status").textContent = e.message || "Не удалось получить ответ";
-    $("status").classList.add("err");
-  } finally {
-    $("go").disabled = false;
-  }
+    const d = await askTutor({ subject: $("subject").value, language: $("language").value, task: $("task").value.trim(),
+                               correct_answer: $("correct").value.trim(), student_answer: $("student").value.trim() });
+    $("diag").textContent = d.diagnosis || "—";
+    $("diag").className = "diag" + (looksCorrect(d.diagnosis) ? " ok" : "");
+    $("steps").replaceChildren(...(d.hint_steps || []).map(s => { const li = document.createElement("li"); li.textContent = s; return li; }));
+    $("check").textContent = d.check_question || "—";
+    $("meta").textContent = "Ответ за " + d.secs + " с";
+    $("result").classList.remove("hidden"); $("status").textContent = "";
+  } catch (e) { $("status").textContent = e.message; $("status").classList.add("err"); }
+  finally { $("go").disabled = false; }
 });
 </script>
 </body>
