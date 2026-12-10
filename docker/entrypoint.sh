@@ -15,8 +15,17 @@ fi
 LLAMA_BIN="${LLAMA_BIN:-/app/llama-server}"
 command -v "${LLAMA_BIN}" >/dev/null 2>&1 || LLAMA_BIN="$(command -v llama-server)"
 
+# Необязательно: зрение Qwen3.5-0.8B (проектор mmproj) для распознавания фото задачи в демо-странице.
+# Если файла нет (как в официальной сборке жюри), сервер работает только с текстом — как в ТЗ.
+MMPROJ_PATH="${MMPROJ_PATH:-/srv/tutor/models/mmproj.gguf}"
+MMPROJ_ARGS=()
+if [ -f "${MMPROJ_PATH}" ]; then
+  echo "Найден ${MMPROJ_PATH}: включаю распознавание фото" >&2
+  MMPROJ_ARGS=(--mmproj "${MMPROJ_PATH}" --image-max-tokens 512)
+fi
+
 "${LLAMA_BIN}" -m "${MODEL_PATH}" --host 127.0.0.1 --port 8081 \
-  -t "${LLAMA_THREADS}" -c 4096 --log-disable &
+  -t "${LLAMA_THREADS}" -c 4096 --log-disable "${MMPROJ_ARGS[@]}" &
 
 # ждём, пока модель загрузится (лимит по ТЗ — 60 секунд)
 for _ in $(seq 1 60); do

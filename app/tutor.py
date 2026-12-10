@@ -214,7 +214,47 @@ class Tutor:
         parsed = parse_answer(raw)
         if parsed is not None:
             parsed = remove_leaks(parsed, row)
-        return ensure_complete(parsed, row), raw
+        return ensure_complete(clean_answer(parsed), row), raw
+
+
+# Иероглифы и прочие символы CJK — частый «мусор» маленькой модели в русских и казахских ответах
+_CJK = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uff00-\uffef]+")
+_MARKUP = re.compile(r"\*\*|__|`+")
+_LETTER = re.compile(r"[A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі]")
+
+
+def _clean_text(text: str) -> str:
+    text = _MARKUP.sub("", text or "")
+    text = _CJK.sub(" ", text)
+    text = re.sub(r"^\s*(?:[-–•*]|\d+[.)])\s+", "", text)      # «1. », «- » в начале шага
+    text = re.sub(r"\s{2,}", " ", text).strip()
+    return re.sub(r"\s+([,.;:!?])", r"\1", text)
+
+
+def clean_answer(ans: TutorAnswer | None) -> TutorAnswer | None:
+    """Чистит мусор в ответе модели: иероглифы, разметку, обрывки шагов («zⁿ», «=», «ΔH»), повторы.
+    Недостающие после чистки поля потом добирает ensure_complete."""
+    if ans is None:
+        return None
+    steps, seen = [], set()
+    for step in ans.hint_steps:
+        had_cjk = bool(_CJK.search(step or ""))
+        step = _clean_text(step)
+        # шаг с иероглифами обычно испорчен целиком, обрывок без слов бесполезен
+        step = step.rstrip(" :")
+        if had_cjk or len(step) < 4 or sum(ch.isalnum() for ch in step) < 3:
+            continue
+        key = step.lower().rstrip(".")
+        if key not in seen:
+            seen.add(key)
+            steps.append(step)
+    diagnosis = _clean_text(ans.diagnosis)
+    check = _clean_text(ans.check_question)
+    if len(_LETTER.findall(diagnosis)) < 3:
+        diagnosis = ""
+    if len(_LETTER.findall(check)) < 3:
+        check = ""
+    return TutorAnswer(diagnosis, steps, check)
 
 
 def ensure_complete(ans: TutorAnswer | None, row: dict) -> TutorAnswer:
