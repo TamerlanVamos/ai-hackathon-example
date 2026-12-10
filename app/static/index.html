@@ -174,7 +174,69 @@ const UI = {
         subjects: { math: "Математика", physics: "Физика", chemistry: "Химия", informatics: "Информатика" } },
 };
 const $ = id => document.getElementById(id);
-let current = null, steps = [], shown = 0;
+let current = null, steps = [], shown = 0, attempts = 0;
+
+// Живые реплики репетитора: меняются от раза к разу и зависят от того, как идут дела.
+// Это слой интерфейса: ответ модели (POST /tutor) остаётся тем же JSON, что проверяет жюри.
+const TALK = {
+  ru: {
+    dontknow: [
+      "Не знать — нормально. Каждый великий учёный когда-то сидел над задачей и не понимал, с чего начать. Давай начнём вместе — вот первый шаг.",
+      "Ничего страшного! Сложные задачи решаются по шагам, а не сразу. Начнём с первого.",
+      "Честно сказать «не знаю» — уже смелость. Разберёмся вместе, шаг за шагом.",
+      "Даже Эйнштейн не решал всё с ходу. Давай я подскажу, с чего начать.",
+    ],
+    wrong: [
+      "Хорошая попытка! Давай найдём, где закралась ошибка.",
+      "Ошибка — это нормально: именно так мозг и учится. Смотри, что пошло не так.",
+      "Почти! Разберём по шагам — ты точно справишься.",
+      "Неплохо для начала. Давай посмотрим, где свернул не туда.",
+    ],
+    again: [
+      "Не сдавайся — ты уже ближе. Открой следующую подсказку.",
+      "Ещё одна попытка — это уже прогресс. Давай ещё подсказку.",
+      "Ты упорный, и это главное. Посмотри на следующий шаг.",
+    ],
+    ok: ["Верно! 🎉 Отличная работа!", "Точно! Ты сам до этого дошёл 💪", "Правильно! Так держать!"],
+    okAfter: ["Верно! 🎉 Ты не сдался — и решил. Это и есть настоящий результат.",
+              "Есть! 💪 Со второй попытки — тоже победа. Ошибки сделали тебя сильнее."],
+  },
+  kk: {
+    dontknow: [
+      "Білмеу — қалыпты жағдай. Әрбір ұлы ғалым да бір кезде есептің алдында отырып, неден бастарын білмеген. Бірге бастайық — міне, бірінші қадам.",
+      "Ештеңе етпейді! Күрделі есептер бірден емес, қадам-қадаммен шешіледі. Біріншісінен бастайық.",
+      "«Білмеймін» деп ашық айту — бұл да батылдық. Бірге, қадам-қадаммен түсінейік.",
+      "Эйнштейн де бәрін бірден шеше алмаған. Неден бастау керегін айтайын.",
+    ],
+    wrong: [
+      "Жақсы талпыныс! Қате қай жерде кеткенін табайық.",
+      "Қателесу — қалыпты нәрсе: ми дәл осылай үйренеді. Не дұрыс болмағанын қара.",
+      "Аз қалды! Қадам-қадаммен талдайық — сен міндетті түрде шешесің.",
+    ],
+    again: [
+      "Берілме — сен жақындап қалдың. Келесі кеңесті аш.",
+      "Тағы бір талпыныс — бұл да алға жылжу. Тағы бір кеңес алайық.",
+      "Сен табандысың, бұл ең бастысы. Келесі қадамға қара.",
+    ],
+    ok: ["Дұрыс! 🎉 Керемет жұмыс!", "Тура! Өзің шештің 💪", "Дұрыс! Осылай жалғастыр!"],
+    okAfter: ["Дұрыс! 🎉 Сен берілмедің — және шештің. Нағыз нәтиже осы.",
+              "Міне! 💪 Екінші талпыныстан шешу де — жеңіс. Қателер сені күшті етті."],
+  },
+};
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+// Обращаемся к тому, что ученик написал: «Твой ответ — 9. Похоже, ты …».
+// Модель называет самую вероятную ошибку для такой задачи, поэтому честно говорим «похоже».
+function addressAnswer(ans, diag, lang) {
+  diag = (diag || "").trim();
+  const personal = lang === "kk" ? /^сен\s/i : /^ты\s/i;
+  const lead = lang === "kk" ? `Сенің жауабың — ${ans}.` : `Твой ответ — ${ans}.`;
+  if (personal.test(diag)) {
+    const maybe = lang === "kk" ? "Сірә," : "Похоже,";
+    return `${lead} ${maybe} ${diag.charAt(0).toLowerCase()}${diag.slice(1)}`;
+  }
+  return `${lead} ${diag}`;
+}
+const DONT_KNOW = /^(я\s+|мен\s+|ну\s+)?(не\s*знаю|незнаю|хз|без понятия|не понимаю|не понял[аи]?|помоги(те)?|подскажи(те)?|не могу|без идей|білмеймін|білмедім|түсінбеймін|түсінбедім|көмектес(ші|іңіз)?|\?+|-+)[\s.!?)]*$/i;
 
 async function askTutor(body) {
   const t0 = performance.now();
@@ -214,6 +276,7 @@ function nextTask() {
   $("sTag").textContent = UI[current.l].subjects[current.s];
   $("sTask").textContent = current.t;
   $("sAnswer").value = ""; $("sResult").classList.add("hidden"); $("sStatus").textContent = "";
+  attempts = 0;
   $("sAnswer").focus();
 }
 function showMoreHint() {
@@ -228,12 +291,24 @@ async function studentCheck() {
   if (!ans) { $("sStatus").textContent = t.empty; return; }
   $("sCheck").disabled = true; $("sStatus").classList.remove("err"); $("sStatus").textContent = t.thinking;
   try {
+    const dontKnow = DONT_KNOW.test(ans);
     const d = await askTutor({ subject: current.s, language: current.l, task: current.t,
-                               correct_answer: current.a, student_answer: ans });
-    const ok = looksCorrect(d.diagnosis);
-    $("sVerdict").textContent = ok ? t.ok : t.no;
+                               correct_answer: current.a,
+                               student_answer: dontKnow ? (current.l === "kk" ? "білмеймін" : "не знаю") : ans });
+    const ok = !dontKnow && looksCorrect(d.diagnosis);
+    const talk = TALK[current.l];
+    attempts += 1;
+    let verdict;
+    if (ok) verdict = pick(attempts > 1 ? talk.okAfter : talk.ok);
+    else if (dontKnow) verdict = current.l === "kk" ? "Ештеңе етпейді 🙂" : "Ничего страшного 🙂";
+    else verdict = attempts > 1 ? pick(talk.again) : pick(talk.wrong);
+    $("sVerdict").textContent = verdict;
     $("sVerdict").className = "verdict " + (ok ? "ok" : "no");
-    $("sDiag").textContent = d.diagnosis; $("sDiag").className = "diag" + (ok ? " ok" : "");
+    // «не знаю»: вместо диагноза ошибки — поддержка; иначе диагноз модели (+ ободрение при первой ошибке)
+    $("sDiag").textContent = dontKnow ? pick(talk.dontknow)
+                           : ok ? d.diagnosis
+                           : addressAnswer(ans, d.diagnosis, current.l);
+    $("sDiag").className = "diag" + (ok || dontKnow ? " ok" : "");
     steps = d.hint_steps || []; shown = 0; $("sSteps").replaceChildren();
     $("sCheckQ").textContent = d.check_question || "—";
     $("sRetry").classList.toggle("hidden", ok);
@@ -257,7 +332,7 @@ $("sNext").onclick = nextTask;
 $("sCheck").onclick = studentCheck;
 $("sAnswer").addEventListener("keydown", e => { if (e.key === "Enter") studentCheck(); });
 $("sMore").onclick = showMoreHint;
-$("sRetry").onclick = () => { $("sResult").classList.add("hidden"); $("sAnswer").select(); };
+$("sRetry").onclick = () => { $("sResult").classList.add("hidden"); $("sAnswer").value = ""; $("sAnswer").focus(); };
 applyLang(); nextTask();
 
 // ---------- своя задача ----------

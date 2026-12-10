@@ -6,7 +6,7 @@
 | | |
 | --- | --- |
 | Kaggle-ноутбук (обучение и сборка GGUF) | [kaggle.com/code/beyondandbehind/notebookeaa4ab689d](https://www.kaggle.com/code/beyondandbehind/notebookeaa4ab689d) (финальная модель — Version 2) — копия: [`kaggle/train_qwen_tutor.ipynb`](kaggle/train_qwen_tutor.ipynb) |
-| Модель | релиз репозитория, файл `model.gguf` (Qwen3.5-0.8B + LoRA, квантование Q4_K_M) |
+| Модель | [релиз V3](https://github.com/TamerlanVamos/ai-hackathon-example/releases/tag/V3), файл `model.gguf` (Qwen3.5-0.8B + LoRA, квантование Q4_K_M, SHA-256 `b785c7f5…`) |
 | Отчёт бенча | [`BENCH_REPORT.md`](BENCH_REPORT.md) |
 
 ## Подход
