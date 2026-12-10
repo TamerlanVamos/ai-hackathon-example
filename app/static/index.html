@@ -481,7 +481,7 @@ function typing() {
 function chips() {
   const t = T(), list = [];
   if (current && !solved) {
-    if (shown === 0 && attempts === 0) list.push([t.dontKnow, () => send(t.dontKnow)]);
+    if (shown === 0 && attempts === 0 && !current.helped) list.push([t.dontKnow, () => send(t.dontKnow)]);
     if (attempts > 0 && shown < steps.length) list.push([t.more, moreHint]);
   }
   list.push([t.next, () => { sayUser(t.next); newTask(); }]);
@@ -557,6 +557,25 @@ function replyKind(text) {
   if (CHAT_ACK.test(text)) return "ack";
   return text.split(/\s+/).length <= 2 ? "answer" : "notAnswer";
 }
+const HELP = {
+  ru: { formula: "Начни с формулы этой темы:", tryAny: "Подставь числа из условия и напиши, что получилось — даже если не уверен. По твоему ответу я найду, где ошибка.",
+        again: "Любой ответ лучше, чем никакого: напиши, что у тебя получается, и я покажу, где свернуть.",
+        own: "Ничего страшного! Напиши хотя бы примерный ответ — по нему я пойму, где ты застрял, и подскажу." },
+  kk: { formula: "Осы тақырыптың формуласынан баста:", tryAny: "Шарттағы сандарды қойып, не шыққанын жаз — сенімді болмасаң да. Жауабың бойынша қатені табамын.",
+        again: "Кез келген жауап жауапсыздан жақсы: не шығып жатқанын жаз, қай жерден бұрылу керегін көрсетемін.",
+        own: "Ештеңе етпейді! Шамамен болса да жауабыңды жаз — сол бойынша қай жерде тоқтағаныңды түсініп, кеңес беремін." },
+};
+function helpWithoutAnswer() {
+  const h = HELP[current.l], r = (REF[current.s] || []).find(x => x[0] === current.p);
+  if (current.helped) say(h.again);
+  else if (current.own || !r) say(h.own);
+  else {
+    say(pick(TALK[current.l].dontknow));
+    say(h.formula + "\n" + (typeof r[1] === "string" ? r[1] : r[1][current.l]) + "\n" + (current.l === "kk" ? r[3] : r[2]), { mark: "ƒ" });
+    say(h.tryAny);
+  }
+  current.helped = true; chips(); $("answer").focus();
+}
 async function send(text) {
   text = (text || "").trim();
   if (!text || !current || busy) return;
@@ -570,10 +589,13 @@ async function send(text) {
     say(pick(solved ? L.solved : L[kind]));
     chips(); $("answer").focus(); return;
   }
+  // «Не знаю» / «как решать?»: модель обучена разбирать ответ ученика, а без ответа может выдать
+  // типичную ошибку за подсказку. Поэтому первый шаг даём сами — формулу темы из справочника — и просим попробовать.
+  if (askHelp || DONT_KNOW.test(text)) { helpWithoutAnswer(); return; }
   busy = true; $("sendBtn").disabled = true;
   const wait = typing();
   try {
-    const dontKnow = askHelp || DONT_KNOW.test(text);
+    const dontKnow = false;   // «не знаю» обработано выше, сюда приходят только ответы
     const d = await askTutor({ subject: current.s, language: current.l, task: current.t, correct_answer: current.a,
                                student_answer: dontKnow ? (current.l === "kk" ? "білмеймін" : "не знаю") : text });
     wait.remove();
