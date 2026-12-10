@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ИИ-репетитор</title>
+<style>
+  :root {
+    --bg: #f4f5f8; --card: #ffffff; --text: #1b1d24; --muted: #6b7080;
+    --line: #e2e4ea; --accent: #2f5bea; --accent-soft: #e8eeff;
+    --ok: #1f8a4c; --ok-soft: #e5f5ec; --warn: #b45309; --warn-soft: #fdf1e3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12141a; --card: #1b1e26; --text: #e9eaf0; --muted: #9aa0b0;
+      --line: #2c303b; --accent: #7b9bff; --accent-soft: #232b45;
+      --ok: #5fd08f; --ok-soft: #17301f; --warn: #f0a75a; --warn-soft: #33261a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px; margin-bottom: 16px;
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 6px; }
+  select, textarea, input {
+    width: 100%; font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  }
+  textarea { min-height: 96px; resize: vertical; }
+  select:focus, textarea:focus, input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .actions { display: flex; gap: 10px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+  button {
+    font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 11px 20px;
+    background: var(--accent); color: #fff; cursor: pointer;
+  }
+  button.ghost { background: var(--accent-soft); color: var(--accent); }
+  button:disabled { opacity: .6; cursor: wait; }
+  .status { color: var(--muted); font-size: 14px; }
+  .answer h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+  .diag { padding: 14px 16px; border-radius: 10px; margin-bottom: 18px; background: var(--warn-soft); }
+  .diag.ok { background: var(--ok-soft); }
+  ol { margin: 0 0 18px; padding-left: 22px; }
+  ol li { margin-bottom: 8px; }
+  .check { padding: 14px 16px; border-radius: 10px; background: var(--accent-soft); }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 12px; }
+  .err { color: #d14343; }
+  .hidden { display: none; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>ИИ-репетитор</h1>
+  <p class="sub">Показывает, где ошибся ученик, и ведёт к решению, не называя ответ. Qwen3.5-0.8B, работает офлайн на CPU.</p>
+
+  <form id="form" class="card">
+    <div class="row">
+      <div>
+        <label for="subject">Предмет</label>
+        <select id="subject">
+          <option value="math">Математика</option>
+          <option value="physics">Физика</option>
+          <option value="chemistry">Химия</option>
+          <option value="informatics">Информатика</option>
+        </select>
+      </div>
+      <div>
+        <label for="language">Язык ответа</label>
+        <select id="language">
+          <option value="ru">Русский</option>
+          <option value="kk">Қазақша</option>
+        </select>
+      </div>
+    </div>
+
+    <label for="task">Задача</label>
+    <textarea id="task" required placeholder="Например: Найдите f′(2), если f(x) = (5x − 1)^2."></textarea>
+
+    <div class="row">
+      <div>
+        <label for="correct">Верный ответ (ученику не показывается)</label>
+        <input id="correct" required placeholder="90">
+      </div>
+      <div>
+        <label for="student">Ответ ученика</label>
+        <input id="student" required placeholder="18">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="submit" id="go">Спросить репетитора</button>
+      <button type="button" class="ghost" id="example">Подставить пример</button>
+      <span class="status" id="status"></span>
+    </div>
+  </form>
+
+  <section id="result" class="card answer hidden">
+    <h2>Диагноз</h2>
+    <div class="diag" id="diag"></div>
+    <h2>Шаги к решению</h2>
+    <ol id="steps"></ol>
+    <h2>Проверь себя</h2>
+    <div class="check" id="check"></div>
+    <div class="meta" id="meta"></div>
+  </section>
+</main>
+
+<script>
+const EXAMPLES = [
+  {subject: "math", language: "ru", task: "Найдите f′(2), если f(x) = (5x − 1)^2.", correct: "90", student: "18"},
+  {subject: "physics", language: "ru", task: "Груз массой 1,5 кг подвешен на пружине жёсткостью 160 Н/м. Найдите период колебаний. Ответ округлите до сотых, в секундах.", correct: "0,61", student: "64,89"},
+  {subject: "chemistry", language: "ru", task: "Вычислите массовую долю элемента Fe в соединении Fe₂O₃ (M = 160 г/моль). Ответ в %, округлите до десятых.", correct: "70", student: "35"},
+  {subject: "informatics", language: "ru", task: "Запишите число −5 в 8-битном дополнительном коде.", correct: "11111011", student: "11111010"},
+  {subject: "physics", language: "kk", task: "Шығу жұмысы 1,8 эВ металға толқын ұзындығы 500 нм жарық түседі. Фотоэлектрондардың ең үлкен кинетикалық энергиясын табыңыз (hc = 1240 эВ·нм). Жауабын эВ-пен, жүздікке дейін дөңгелектеңіз.", correct: "0,68", student: "4,28"},
+  {subject: "math", language: "kk", task: "Есептеңіз: ∫₀^3 9x^2 dx. Жауабын жай бөлшек немесе бүтін сан түрінде жазыңыз.", correct: "81", student: "243/2"},
+  {subject: "chemistry", language: "kk", task: "Концентрациясы 0,5 моль/л азотты қышқылы HNO₂ ерітіндісінің pH мәнін табыңыз (Kₐ = 4,5·10⁻⁴). Диссоциациялану дәрежесі аз. Жауабын жүздікке дейін дөңгелектеңіз.", correct: "1,82", student: "0,3"},
+];
+let exampleIndex = 0;
+const $ = id => document.getElementById(id);
+
+$("example").addEventListener("click", () => {
+  const e = EXAMPLES[exampleIndex++ % EXAMPLES.length];
+  $("subject").value = e.subject; $("language").value = e.language;
+  $("task").value = e.task; $("correct").value = e.correct; $("student").value = e.student;
+});
+
+$("form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const body = {
+    subject: $("subject").value, language: $("language").value,
+    task: $("task").value.trim(), correct_answer: $("correct").value.trim(),
+    student_answer: $("student").value.trim(),
+  };
+  $("go").disabled = true;
+  $("status").textContent = "Репетитор думает…";
+  $("status").classList.remove("err");
+  const t0 = performance.now();
+  try {
+    const resp = await fetch("tutor", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body),
+    });
+    if (!resp.ok) throw new Error("Ошибка сервера: " + resp.status);
+    const data = await resp.json();
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    const isOk = /^(верно|дұрыс|ответ верный|жауабың дұрыс)/i.test(data.diagnosis || "");
+    $("diag").textContent = data.diagnosis || "—";
+    $("diag").className = "diag" + (isOk ? " ok" : "");
+    $("steps").replaceChildren(...(data.hint_steps || []).map(s => {
+      const li = document.createElement("li"); li.textContent = s; return li;
+    }));
+    $("check").textContent = data.check_question || "—";
+    $("meta").textContent = "Ответ за " + secs + " с";
+    $("result").classList.remove("hidden");
+    $("status").textContent = "";
+    $("result").scrollIntoView({behavior: "smooth", block: "start"});
+  } catch (e) {
+    $("status").textContent = e.message || "Не удалось получить ответ";
+    $("status").classList.add("err");
+  } finally {
+    $("go").disabled = false;
+  }
+});
+</script>
+</body>
+</html>

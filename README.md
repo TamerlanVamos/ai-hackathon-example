@@ -48,6 +48,9 @@ docker run --rm -p 8000:8000 --cpus=4 --memory=8g --memory-swap=8g ai-tutor
 python -m bench.run_bench --url http://localhost:8000 --csv data/check.csv
 ```
 
+Демо-страница для живого показа: откройте http://localhost:8000/ — форма с задачей, верным ответом и ответом ученика,
+кнопка «Подставить пример» и ответ репетитора (диагноз, шаги, проверочный вопрос). API `POST /tutor` не меняется.
+
 Воспроизвести модель: открыть ноутбук в Kaggle (GPU T4, Internet On) → Run All. В Output появятся
 `model.gguf` (q8_0) и `model-q4_k_m.gguf`; в релиз кладётся `model-q4_k_m.gguf`, переименованный в `model.gguf`.
 

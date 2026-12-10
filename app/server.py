@@ -3,13 +3,23 @@
 Запуск: uvicorn app.server:app --host 0.0.0.0 --port 8000
 """
 
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from app.tutor import Tutor
 
 app = FastAPI(title="AI Tutor")
 tutor = Tutor()
+DEMO_PAGE = Path(__file__).resolve().parent / "static" / "index.html"
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def demo_page():
+    """Простая веб-страница для живого демо: форма → POST /tutor → ответ репетитора."""
+    return DEMO_PAGE.read_text(encoding="utf-8")
 
 
 class TutorRequest(BaseModel):
