@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ұстаз — ИИ-репетитор</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="%D2%B0%D1%81%D1%82%D0%B0%D0%B7"%3E%3Crect width="64" height="64" rx="15" fill="%231E3A8A"/%3E%3Cpath d="M0 16H64M0 32H64M0 48H64M32 0V64M48 0V64" stroke="%23FFFFFF" stroke-opacity="0.12" stroke-width="1.5"/%3E%3Cpath d="M15 0V64" stroke="%23F0767C" stroke-width="3.5"/%3E%3Cg fill="none" stroke="%23FBFCFE" stroke-linejoin="miter"%3E%3Cpath d="M27 16L39.5 33.5" stroke-width="6.5"/%3E%3Cpath d="M52 16L39.5 33.5" stroke-width="4"/%3E%3Cpath d="M39.5 32V50" stroke-width="6"/%3E%3Cpath d="M21.5 15.5H33M46.5 15.5H56.5M32.5 50H46.5" stroke-width="3"/%3E%3Cpath d="M32 41H47" stroke-width="3.5"/%3E%3C/g%3E%3C/svg%3E">
 <style>
   /* Тетрадь в клетку: синяя ручка репетитора, жёлтый маркер ученика, красная ручка учителя на полях. */
   :root {
@@ -47,6 +48,9 @@
   .tools { display: flex; gap: 8px; align-items: center; margin-left: auto; }
   .icon-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1.5px solid var(--ink);
               background: transparent; cursor: pointer; font-size: 19px; line-height: 1; display: grid; place-items: center; }
+  .photo-btn { display: inline-flex; align-items: center; gap: 8px; }
+  .ico { width: 22px; height: 22px; flex: none; }
+  .logo { width: 46px; height: 46px; flex: none; display: block; }
   .avatar {
     width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--paper);
     display: grid; place-items: center; font-size: 24px; font-weight: 700; flex: none;
@@ -185,7 +189,7 @@
 <body>
 <header>
   <div class="who">
-    <div class="avatar serif" aria-hidden="true">Ұ</div>
+    <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#1E3A8A"/><path d="M0 16H64M0 32H64M0 48H64M32 0V64M48 0V64" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5"/><path d="M15 0V64" stroke="#F0767C" stroke-width="3.5"/><g fill="none" stroke="#FBFCFE" stroke-linejoin="miter"><path d="M27 16L39.5 33.5" stroke-width="6.5"/><path d="M52 16L39.5 33.5" stroke-width="4"/><path d="M39.5 32V50" stroke-width="6"/><path d="M21.5 15.5H33M46.5 15.5H56.5M32.5 50H46.5" stroke-width="3"/><path d="M32 41H47" stroke-width="3.5"/></g></svg>
     <div>
       <h1 class="serif">Ұстаз</h1>
       <p id="tagline"></p>
@@ -248,10 +252,10 @@ const UI = {
     time: s => `ответ за ${s} с`, fail: "Не получилось связаться с репетитором: ",
     any: "Любая тема", subjectLabel: "Предмет", topicLabel: "Тема",
     ownIntro: "Пришли свою задачу — из учебника, с контрольной, откуда угодно.",
-    ownTask: "Условие задачи", ownCorrect: "Верный ответ (например, из ответов в конце учебника)",
-    ownNote: "Верный ответ нужен, чтобы сверить с ним твой. Сам я его не покажу.",
+    ownTask: "Условие задачи", ownCorrect: "Верный ответ — если знаешь (например, из ответов в конце учебника)",
+    ownNote: "С верным ответом разбор точнее, а сам я его не покажу. Без него тоже помогу, но могу ошибиться.",
     photo: "Сфотографировать задачу", ownGo: "Готово", cancel: "Отмена",
-    ownFill: "Заполни условие и верный ответ.", ownOk: "Принял задачу. Какой у тебя ответ?",
+    ownFill: "Напиши условие задачи или сфотографируй её.", ownNoKey: "Верного ответа у меня нет, поэтому разберу приблизительно — итог лучше сверить с учителем.", ownOk: "Принял задачу. Какой у тебя ответ?",
     ownTag: "Своя задача", reading: "Читаю задачу с фото…", read: "Готово — проверь текст и поправь, если нужно.",
     photoSent: "Фото задачи",
     subjects: { math: "Математика", physics: "Физика", chemistry: "Химия", informatics: "Информатика" },
@@ -268,10 +272,10 @@ const UI = {
     time: s => `жауап ${s} с ішінде`, fail: "Репетиторға қосыла алмадым: ",
     any: "Кез келген тақырып", subjectLabel: "Пән", topicLabel: "Тақырып",
     ownIntro: "Өз есебіңді жібер — оқулықтан, бақылау жұмысынан, кез келген жерден.",
-    ownTask: "Есептің шарты", ownCorrect: "Дұрыс жауап (мысалы, оқулықтың соңындағы жауаптардан)",
-    ownNote: "Дұрыс жауап сенің жауабыңды салыстыру үшін керек. Оны өзім көрсетпеймін.",
+    ownTask: "Есептің шарты", ownCorrect: "Дұрыс жауап — білсең (мысалы, оқулықтың соңындағы жауаптардан)",
+    ownNote: "Дұрыс жауаппен талдау дәлірек, ал оны өзім көрсетпеймін. Онсыз да көмектесемін, бірақ қателесуім мүмкін.",
     photo: "Есепті суретке түсіру", ownGo: "Дайын", cancel: "Болдырмау",
-    ownFill: "Шарты мен дұрыс жауабын толтыр.", ownOk: "Есепті қабылдадым. Сенің жауабың қандай?",
+    ownFill: "Есептің шартын жаз немесе суретке түсір.", ownNoKey: "Менде дұрыс жауап жоқ, сондықтан шамамен талдаймын — қорытындыны мұғаліммен тексерген дұрыс.", ownOk: "Есепті қабылдадым. Сенің жауабың қандай?",
     ownTag: "Өз есебім", reading: "Есепті суреттен оқып жатырмын…", read: "Дайын — мәтінді тексеріп, қажет болса түзет.",
     photoSent: "Есептің суреті",
     subjects: { math: "Математика", physics: "Физика", chemistry: "Химия", informatics: "Информатика" },
@@ -640,18 +644,20 @@ async function send(text) {
 }
 
 // ---------- своя задача (можно с фото) ----------
+// иконка фотоаппарата в стиле логотипа: синяя ручка, красный «объектив»
+const CAMERA = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5h3.6l1.7-2.5h7.4l1.7 2.5H21V19H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13.3" r="3.4" fill="none" stroke="var(--red)" stroke-width="2"/></svg>';
 function ownTask() {
   const t = T();
   sayUser(t.own);
   say(t.ownIntro);
   const f = el("form", "msg task own");
   f.innerHTML = `
-    <button type="button" class="btn ghost" data-photo>📷 ${t.photo}</button>
+    <button type="button" class="btn ghost photo-btn" data-photo>${CAMERA}${t.photo}</button>
     <input type="file" accept="image/*" capture="environment" class="hidden" data-file>
     <div class="meta" data-status style="margin:6px 0 0"></div>
     <img class="hidden" alt="" data-preview>
-    <label>${t.ownTask}</label><textarea class="serif" required data-task></textarea>
-    <label>${t.ownCorrect}</label><input required data-correct>
+    <label>${t.ownTask}</label><textarea class="serif" data-task></textarea>
+    <label>${t.ownCorrect}</label><input data-correct>
     <div class="note">${t.ownNote}</div>
     <div class="row"><button class="btn" type="submit">${t.ownGo}</button>
       <button class="btn ghost" type="button" data-cancel>${t.cancel}</button></div>`;
@@ -676,10 +682,11 @@ function ownTask() {
   f.onsubmit = ev => {
     ev.preventDefault();
     const task = q("[data-task]").value.trim(), correct = q("[data-correct]").value.trim();
-    if (!task || !correct) { q("[data-status]").textContent = t.ownFill; return; }
+    if (!task) { q("[data-status]").textContent = t.ownFill; q("[data-status]").classList.add("err"); return; }
     f.remove();
     startTask({ s: $("subject").value, l: lang, t: task, a: correct, p: "", own: true }, null);
     say(t.ownOk);
+    if (!correct) say(t.ownNoKey);
   };
   $("col").append(f); scrollDown(); q("[data-task]").focus();
 }

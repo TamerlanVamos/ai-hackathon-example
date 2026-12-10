@@ -76,15 +76,23 @@ def ocr(req: OcrRequest):
                 {"type": "image_url", "image_url": {"url": req.image}},
                 {"type": "text", "text": prompt},
             ]}],
-            "temperature": 0, "max_tokens": 400,
+            "temperature": 0, "max_tokens": 600,
             "chat_template_kwargs": {"enable_thinking": False},
         })
     except requests.RequestException as e:
         raise HTTPException(503, "Модель недоступна, попробуйте ещё раз")
     if resp.status_code != 200:
         raise HTTPException(503, "Распознавание фото не включено: положите models/mmproj.gguf и пересоберите образ")
-    text = resp.json()["choices"][0]["message"]["content"].strip()
+    msg = resp.json()["choices"][0]["message"]
+    text = msg.get("content") or ""
+    # Qwen3.5 иногда отвечает пустым блоком размышлений <think></think> — вырезаем его
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
+    text = text.replace("<think>", "").replace("</think>", "").strip()
+    if not text:
+        text = (msg.get("reasoning_content") or "").strip()
     text = re.sub(r"^```\w*\s*|\s*```$", "", text).strip()
+    if len(text) < 5:
+        raise HTTPException(422, "Не удалось прочитать условие. Сфотографируй одну задачу крупно, при хорошем свете")
     # дообученная модель может по привычке ответить JSON-ом репетитора — это не распознавание
     if text.startswith("{"):
         try:
