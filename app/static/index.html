@@ -174,7 +174,8 @@
     header { padding: 10px 14px; gap: 10px; }
     .tools { order: 2; } .controls { order: 3; width: 100%; flex-wrap: nowrap; }
     .controls select { flex: 1; min-width: 0; max-width: none; }
-    #refBtn { padding: 8px 12px; }
+    #refBtn { padding: 8px 11px; } .ref-label { display: none; }
+    header .who h1 { font-size: 21px; }
     :root { --gutter: 44px; --margin-x: 32px; }
     .col { padding-right: 14px; }
     .who p { display: none; }
@@ -196,14 +197,14 @@
     </div>
   </div>
   <div class="controls">
-    <div class="seg" role="group" aria-label="Язык / Тіл">
-      <button type="button" id="lRu" aria-pressed="true">Рус</button>
-      <button type="button" id="lKk" aria-pressed="false">Қаз</button>
-    </div>
     <select id="subject" aria-label="Предмет"></select>
     <select id="topic" aria-label="Тема"></select>
   </div>
   <div class="tools">
+    <div class="seg" role="group" aria-label="Язык / Тіл">
+      <button type="button" id="lRu" aria-pressed="true">Рус</button>
+      <button type="button" id="lKk" aria-pressed="false">Қаз</button>
+    </div>
     <button type="button" class="icon-btn" id="themeBtn"></button>
     <button type="button" class="btn ghost" id="refBtn"></button>
   </div>
@@ -770,7 +771,8 @@ function setLang(l) {
   const t = T();
   $("tagline").textContent = t.tagline; $("answer").placeholder = t.placeholder; $("sendBtn").textContent = t.send;
   $("answer").setAttribute("aria-label", t.placeholder);
-  $("refBtn").textContent = "📐 " + REF_UI[l].btn;
+  $("refBtn").innerHTML = '<span aria-hidden="true">📐</span><span class="ref-label"> ' + REF_UI[l].btn + "</span>";
+  $("refBtn").setAttribute("aria-label", REF_UI[l].btn);
   paintThemeBtn();
   if ($("ref").classList.contains("open")) renderRef();
   fillSelects();
