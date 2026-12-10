@@ -12,9 +12,14 @@
     --card: #ffffff; --card-edge: #c9d4e4; --ok: #1d7a45; --bar: #ffffffee;
     --cell: 24px; --gutter: 64px; --margin-x: 48px;
   }
+  /* ночная тема — школьная доска: по системе или по кнопке 🌙/☀️ в шапке */
+  :root[data-theme="dark"] {
+      --paper: #1c2723; --grid: #26332e; --ink: #9db8ff; --ink-2: #b7caff; --text: #e8eee9;
+      --muted: #9fb0a8; --red: #ef7a72; --marker: #5c5222; --marker-edge: #7d6f2c;
+      --card: #222f2a; --card-edge: #3a4a43; --ok: #6fd39a; --bar: #1c2723ee;
+  }
   @media (prefers-color-scheme: dark) {
-    /* тёмная тема — школьная доска */
-    :root {
+    :root:not([data-theme="light"]) {
       --paper: #1c2723; --grid: #26332e; --ink: #9db8ff; --ink-2: #b7caff; --text: #e8eee9;
       --muted: #9fb0a8; --red: #ef7a72; --marker: #5c5222; --marker-edge: #7d6f2c;
       --card: #222f2a; --card-edge: #3a4a43; --ok: #6fd39a; --bar: #1c2723ee;
@@ -34,10 +39,14 @@
   /* ---------- шапка ---------- */
   header {
     display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-    padding: 12px max(16px, calc((100vw - 1000px) / 2)); background: var(--bar);
+    padding: 12px 24px; background: var(--bar);
     border-bottom: 1px solid var(--grid);
   }
-  .who { display: flex; align-items: center; gap: 12px; margin-right: auto; min-width: 0; }
+  header { gap: 14px 28px; }
+  .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .tools { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+  .icon-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1.5px solid var(--ink);
+              background: transparent; cursor: pointer; font-size: 19px; line-height: 1; display: grid; place-items: center; }
   .avatar {
     width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--paper);
     display: grid; place-items: center; font-size: 24px; font-weight: 700; flex: none;
@@ -158,6 +167,10 @@
   .topic-link { margin-top: 10px; border: 0; background: none; padding: 0; cursor: pointer; color: var(--ink);
                 font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
   @media (max-width: 600px) {
+    header { padding: 10px 14px; gap: 10px; }
+    .tools { order: 2; } .controls { order: 3; width: 100%; flex-wrap: nowrap; }
+    .controls select { flex: 1; min-width: 0; max-width: none; }
+    #refBtn { padding: 8px 12px; }
     :root { --gutter: 44px; --margin-x: 32px; }
     .col { padding-right: 14px; }
     .who p { display: none; }
@@ -185,6 +198,9 @@
     </div>
     <select id="subject" aria-label="Предмет"></select>
     <select id="topic" aria-label="Тема"></select>
+  </div>
+  <div class="tools">
+    <button type="button" class="icon-btn" id="themeBtn"></button>
     <button type="button" class="btn ghost" id="refBtn"></button>
   </div>
 </header>
@@ -719,6 +735,27 @@ $("refClose").onclick = closeRef;
 $("refQ").oninput = renderRef;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("ref").classList.contains("open")) closeRef(); });
 
+
+// ---------- дневная / ночная тема ----------
+const THEME_UI = { ru: { dark: "Ночной режим", light: "Дневной режим" }, kk: { dark: "Түнгі режим", light: "Күндізгі режим" } };
+const isDark = () => {
+  const t = document.documentElement.dataset.theme;
+  return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+};
+function paintThemeBtn() {
+  const next = isDark() ? "light" : "dark";
+  $("themeBtn").textContent = next === "dark" ? "🌙" : "☀️";
+  $("themeBtn").setAttribute("aria-label", THEME_UI[lang][next]);
+  $("themeBtn").title = THEME_UI[lang][next];
+}
+$("themeBtn").onclick = () => {
+  const t = isDark() ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("ustaz-theme", t); } catch (e) {}
+  paintThemeBtn();
+};
+try { const t = localStorage.getItem("ustaz-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}
+
 // ---------- язык, предмет, тема ----------
 function setLang(l) {
   lang = l; document.documentElement.lang = l;
@@ -727,6 +764,7 @@ function setLang(l) {
   $("tagline").textContent = t.tagline; $("answer").placeholder = t.placeholder; $("sendBtn").textContent = t.send;
   $("answer").setAttribute("aria-label", t.placeholder);
   $("refBtn").textContent = "📐 " + REF_UI[l].btn;
+  paintThemeBtn();
   if ($("ref").classList.contains("open")) renderRef();
   fillSelects();
 }
