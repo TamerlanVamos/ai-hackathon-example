@@ -5,7 +5,7 @@
 
 | | |
 | --- | --- |
-| Kaggle-ноутбук (обучение и сборка GGUF) | [ССЫЛКА_НА_KAGGLE] — копия: [`kaggle/train_qwen_tutor.ipynb`](kaggle/train_qwen_tutor.ipynb) |
+| Kaggle-ноутбук (обучение и сборка GGUF) | [kaggle.com/code/beyondandbehind/notebookeaa4ab689d](https://www.kaggle.com/code/beyondandbehind/notebookeaa4ab689d) (финальная модель — Version 2) — копия: [`kaggle/train_qwen_tutor.ipynb`](kaggle/train_qwen_tutor.ipynb) |
 | Модель | релиз репозитория, файл `model.gguf` (Qwen3.5-0.8B + LoRA, квантование Q4_K_M) |
 | Отчёт бенча | [`BENCH_REPORT.md`](BENCH_REPORT.md) |
 
@@ -35,7 +35,7 @@
 | Корректный JSON | ≈ 50% (по README шаблона) | 100% |
 | Утечки ответа | — | 0% |
 | Язык записи соблюдён | — | 100% |
-| Время ответа, среднее / p95 | — | 3,9 с / 5,4 с |
+| Время ответа, среднее / p95 | — | 4,4 с / 7,6 с |
 
 ## Как собрать и запустить
 
